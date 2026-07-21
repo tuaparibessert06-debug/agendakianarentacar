@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Planning - KIANA RENT A CAR</title>
+    <style>
+        :root {
+            --primary-red: #d32f2f;
+            --metallic-red: linear-gradient(135deg, #b71c1c 0%, #e53935 50%, #b71c1c 100%);
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --border-color: #333333;
+            --dispo-color: #2e7d32;     /* Vert */
+            --reserve-color: #c62828;   /* Rouge */
+            --retour-color: #ef6c00;    /* Orange */
+            --ct-color: #616161;        /* Gris */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 15px;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: pan-y;
+        }
+
+        .calendar-container {
+            max-width: 950px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .calendar-header {
+            background: var(--metallic-red);
+            color: white;
+            padding: 20px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header-title-block h2 {
+            margin: 0 0 8px 0;
+            font-size: 22px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .vehicle-selector-wrapper select {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .vehicle-selector-wrapper select option {
+            background: #333;
+            color: white;
+        }
+
+        .month-nav {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 6px 12px;
+            border-radius: 8px;
+        }
+
+        .month-nav button {
+            background: white;
+            color: var(--primary-red);
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .month-nav span {
+            font-size: 18px;
+            font-weight: bold;
+            text-transform: capitalize;
+            min-width: 130px;
+            text-align: center;
+        }
+
+        /* Bouton Modifier Flottant au Curseur */
+        .cursor-floating-btn {
+            position: fixed;
+            z-index: 9999;
+            background: #ffeb3b;
+            color: #000;
+            border: 2px solid #000;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 13px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            animation: popIn 0.2s ease-out;
+            pointer-events: auto;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .calendar-legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 12px;
+            background: #181818;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 600;
+        }
+
+        .calendar-grid {
+            padding: 20px;
+        }
+
+        .weekdays-row {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-weight: bold;
+            color: #aaaaaa;
+            font-size: 13px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .day-cell {
+            background: #252525;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            min-height: 95px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .day-cell.empty {
+            background: transparent;
+            border: none;
+            cursor: default;
+        }
+
+        .day-cell.selected {
+            border: 2px solid #ffeb3b !important;
+            background: #33301a !important;
+        }
+
+        .day-number {
+            font-size: 14px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+
+        .day-cell.today {
+            box-shadow: inset 0 0 0 2px var(--primary-red);
+        }
+        
+        .day-cell.today .day-number {
+            color: #ff5252;
+        }
+
+        .status-badge {
+            font-size: 9px;
+            font-weight: bold;
+            padding: 4px 2px;
+            border-radius: 6px;
+            text-align: center;
+            color: white;
+            margin-top: auto;
+        }
+
+        .status-badge.dispo { background: var(--dispo-color); }
+        .status-badge.reserve { background: var(--reserve-color); }
+        .status-badge.retour { background: var(--retour-color); }
+        .status-badge.ct { background: var(--ct-color); }
+
+        .client-name {
+            font-size: 10px;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 2px 4px;
+            border-radius: 4px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 2px;
+        }
+
+        .admin-tip {
+            background: #222;
+            color: #bbb;
+            text-align: center;
+            padding: 8px;
+            font-size: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .calendar-footer {
+            padding: 15px 25px;
+            background: #181818;
+            font-size: 12px;
+            color: #888;
+            display: flex;
+            justify-content: space-between;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .brand-footer {
+            font-weight: bold;
+            color: #ff5252;
+        }
+
+        /* Fenêtre modale */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+
+        .modal-content {
+            background: #222;
+            padding: 25px;
+            border-radius: 12px;
+            width: 320px;
+            border: 1px solid #444;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .modal-content h3 {
+            margin-top: 0;
+            color: #fff;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .modal-content label {
+            display: block;
+            font-size: 13px;
+            color: #ccc;
+            margin-bottom: 5px;
+        }
+
+        .modal-content select, .modal-content input {
+            width: 100%;
+            padding: 8px;
+            background: #111;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .modal-actions button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-cancel { background: #444; color: #fff; }
+        .btn-save { background: var(--primary-red); color: #fff; }
+    </style>
+</head>
+<body>
+
+<!-- Bouton flottant qui suit le curseur/doigt -->
+<button id="floating-btn" class="cursor-floating-btn" onclick="openModalForSelection()">
+    ✏️ Modifier (<span id="selected-count">0</span>)
+</button>
+
+<div class="calendar-container">
+    <div class="admin-tip">
+        👆 <b>Cliquez</b> une date ou <b>glissez</b> pour sélectionner vos jours.
+    </div>
+
+    <div class="calendar-header">
+        <div class="header-title-block">
+            <h2>Kiana Rent A Car</h2>
+            <div class="vehicle-selector-wrapper">
+                <select id="vehicle-select" onchange="renderCalendar()">
+                </select>
+            </div>
+        </div>
+
+        <div class="month-nav">
+            <button onclick="changeMonth(-1)">&#10094;</button>
+            <span id="current-month-label">Juillet 2026</span>
+            <button onclick="changeMonth(1)">&#10095;</button>
+        </div>
+    </div>
+
+    <div class="calendar-legend">
+        <div class="legend-item">DISPO 🟢</div>
+        <div class="legend-item">RÉSERVÉ 🔴</div>
+        <div class="legend-item">RETOUR 🟠</div>
+        <div class="legend-item">CONTRÔLE TECHNIQUE ⚪</div>
+    </div>
+
+    <div class="calendar-grid" id="calendar-grid-box">
+        <div class="weekdays-row">
+            <div>Dim</div>
+            <div>Lun</div>
+            <div>Mar</div>
+            <div>Mer</div>
+            <div>Jeu</div>
+            <div>Ven</div>
+            <div>Sam</div>
+        </div>
+        <div class="days-grid" id="days-container">
+        </div>
+    </div>
+
+    <div class="calendar-footer">
+        <span id="update-time">Gestion des plannings active</span>
+        <span class="brand-footer">Moorea - French Polynesia</span>
+    </div>
+</div>
+
+<!-- Fenêtre modale -->
+<div class="modal" id="edit-modal">
+    <div class="modal-content">
+        <h3 id="modal-title">Modifier les jours</h3>
+        
+        <label>Statut / Fonction :</label>
+        <select id="modal-status">
+            <option value="dispo">DISPO 🟢</option>
+            <option value="reserve">RÉSERVÉ 🔴</option>
+            <option value="retour">RETOUR 🟠</option>
+            <option value="ct">CONTRÔLE TECHNIQUE ⚪</option>
+        </select>
+
+        <label>Nom du client :</label>
+        <input type="text" id="modal-client" placeholder="Ex: Jean Dupont">
+
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="closeModal()">Annuler</button>
+            <button class="btn-save" onclick="saveChanges()">Appliquer</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentYear = 2026;
+    let currentMonth = 6;
+    let selectedDates = new Set();
+    let isSelecting = false;
+    let selectionModeAdd = true;
+    let lastX = 0;
+    let lastY = 0;
+
+    const monthNames = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+
+    let fleetData = JSON.parse(localStorage.getItem('kiana_annual_fleet')) || {
+        vehicles: [
+            { name: "Peugeot 208", statuses: {}, clients: {} },
+            { name: "Mitsubishi Mirage", statuses: {}, clients: {} },
+            { name: "Hyundai Tucson Hybrid", statuses: {}, clients: {} }
+        ]
+    };
+
+    function initVehicleSelector() {
+        const select = document.getElementById('vehicle-select');
+        const previousValue = select.value;
+        select.innerHTML = '';
+
+        if (fleetData.vehicles.length === 0) {
+            select.innerHTML = '<option>Aucun véhicule</option>';
+            return;
+        }
+
+        fleetData.vehicles.forEach((v, index) => {
+            const opt = document.createElement('option');
+            opt.value = index;
+            opt.innerText = v.name;
+            select.appendChild(opt);
+        });
+
+        if (previousValue < select.options.length && previousValue !== "") {
+            select.value = previousValue;
+        }
+    }
+
+    function changeMonth(direction) {
+        currentMonth += direction;
+        if (currentMonth > 11) {
+            currentMonth = 0;
+            currentYear++;
+        } else if (currentMonth < 0) {
+            currentMonth = 11;
+            currentYear--;
+        }
+        selectedDates.clear();
+        updateActionToolbar();
+        renderCalendar();
+    }
+
+    function renderCalendar() {
+        initVehicleSelector();
+        document.getElementById('current-month-label').innerText = `${monthNames[currentMonth]} ${currentYear}`;
+
+        const vehicleIndex = document.getElementById('vehicle-select').value || 0;
+        const daysContainer = document.getElementById('days-container');
+        daysContainer.innerHTML = '';
+
+        const firstDayIndex = new Date(currentYear, currentMonth, 1).getDay();
+        const totalDays = new Date(currentYear, currentMonth + 1, 0).getDate();
+        const today = new Date();
+
+        const selectedVehicle = fleetData.vehicles[vehicleIndex];
+        if (!selectedVehicle.clients) selectedVehicle.clients = {};
+        if (!selectedVehicle.statuses) selectedVehicle.statuses = {};
+
+        for (let i = 0; i < firstDayIndex; i++) {
+            const emptyCell = document.createElement('div');
+            emptyCell.className = 'day-cell empty';
+            daysContainer.appendChild(emptyCell);
+        }
+
+        for (let d = 1; d <= totalDays; d++) {
+            const dateKey = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            
+            let status = selectedVehicle.statuses[dateKey] || 'dispo';
+            let clientName = selectedVehicle.clients[dateKey] || '';
+
+            const isToday = (d === today.getDate() && currentMonth === today.getMonth() && currentYear === today.getFullYear());
+            const isSelected = selectedDates.has(dateKey);
+
+            const cell = document.createElement('div');
+            cell.className = `day-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}`;
+            cell.dataset.datekey = dateKey;
+
+            let badgeHtml = '';
+            if (status === 'dispo') {
+                badgeHtml = `<div class="status-badge dispo">DISPO 🟢</div>`;
+            } else if (status === 'reserve') {
+                badgeHtml = `<div class="status-badge reserve">RÉSERVÉ 🔴</div>`;
+            } else if (status === 'retour') {
+                badgeHtml = `<div class="status-badge retour">RETOUR 🟠</div>`;
+            } else if (status === 'ct') {
+                badgeHtml = `<div class="status-badge ct">CT ⚪</div>`;
+            }
+
+            let clientHtml = clientName ? `<div class="client-name">${clientName}</div>` : '';
+
+            cell.innerHTML = `
+                <div class="day-number">${d}</div>
+                ${clientHtml}
+                ${badgeHtml}
+            `;
+
+            daysContainer.appendChild(cell);
+        }
+    }
+
+    const gridBox = document.getElementById('calendar-grid-box');
+
+    function getCellFromCoordinates(clientX, clientY) {
+        const target = document.elementFromPoint(clientX, clientY);
+        return target ? target.closest('.day-cell') : null;
+    }
+
+    // Mise à jour de la position du bouton près du curseur
+    function positionFloatingButton(x, y) {
+        const btn = document.getElementById('floating-btn');
+        lastX = x;
+        lastY = y;
+        
+        let posX = x + 15;
+        let posY = y - 45;
+
+        // Ajustements si le bouton dépasse l'écran à droite ou en haut
+        if (posX + 130 > window.innerWidth) posX = x - 130;
+        if (posY < 10) posY = y + 20;
+
+        btn.style.left = posX + 'px';
+        btn.style.top = posY + 'px';
+    }
+
+    // Tactile
+    gridBox.addEventListener('touchstart', (e) => {
+        const touch = e.touches[0];
+        positionFloatingButton(touch.clientX, touch.clientY);
+        const cell = getCellFromCoordinates(touch.clientX, touch.clientY);
+        if (cell && !cell.classList.contains('empty')) {
+            isSelecting = true;
+            const dateKey = cell.dataset.datekey;
+            selectionModeAdd = !selectedDates.has(dateKey);
+            toggleCellSelection(cell, dateKey, selectionModeAdd);
+        }
+    }, {passive: true});
+
+    gridBox.addEventListener('touchmove', (e) => {
+        if (!isSelecting) return;
+        const touch = e.touches[0];
+        positionFloatingButton(touch.clientX, touch.clientY);
+        const cell = getCellFromCoordinates(touch.clientX, touch.clientY);
+        if (cell && !cell.classList.contains('empty')) {
+            const dateKey = cell.dataset.datekey;
+            toggleCellSelection(cell, dateKey, selectionModeAdd);
+        }
+    }, {passive: true});
+
+    gridBox.addEventListener('touchend', () => {
+        isSelecting = false;
+    });
+
+    // Souris PC
+    gridBox.addEventListener('mousedown', (e) => {
+        positionFloatingButton(e.clientX, e.clientY);
+        const cell = e.target.closest('.day-cell');
+        if (cell && !cell.classList.contains('empty')) {
+            isSelecting = true;
+            const dateKey = cell.dataset.datekey;
+            selectionModeAdd = !selectedDates.has(dateKey);
+            toggleCellSelection(cell, dateKey, selectionModeAdd);
+        }
+    });
+
+    gridBox.addEventListener('mousemove', (e) => {
+        if (!isSelecting) return;
+        positionFloatingButton(e.clientX, e.clientY);
+        const cell = e.target.closest('.day-cell');
+        if (cell && !cell.classList.contains('empty')) {
+            const dateKey = cell.dataset.datekey;
+            toggleCellSelection(cell, dateKey, selectionModeAdd);
+        }
+    });
+
+    document.addEventListener('mouseup', () => {
+        isSelecting = false;
+    });
+
+    function toggleCellSelection(cell, dateKey, add) {
+        if (add) {
+            selectedDates.add(dateKey);
+            cell.classList.add('selected');
+        } else {
+            selectedDates.delete(dateKey);
+            cell.classList.remove('selected');
+        }
+        updateActionToolbar();
+    }
+
+    function updateActionToolbar() {
+        const btn = document.getElementById('floating-btn');
+        const countSpan = document.getElementById('selected-count');
+        countSpan.innerText = selectedDates.size;
+
+        if (selectedDates.size > 0) {
+            btn.style.display = 'flex';
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function openModalForSelection() {
+        if (selectedDates.size === 0) return;
+        document.getElementById('modal-title').innerText = `Modifier (${selectedDates.size}) jour(s)`;
+        document.getElementById('modal-status').value = 'reserve';
+        document.getElementById('modal-client').value = '';
+        document.getElementById('edit-modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('edit-modal').style.display = 'none';
+    }
+
+    function saveChanges() {
+        const vehicleIndex = document.getElementById('vehicle-select').value || 0;
+        const newStatus = document.getElementById('modal-status').value;
+        const newClient = document.getElementById('modal-client').value.trim();
+
+        const vehicle = fleetData.vehicles[vehicleIndex];
+        if (!vehicle.statuses) vehicle.statuses = {};
+        if (!vehicle.clients) vehicle.clients = {};
+
+        selectedDates.forEach(dateKey => {
+            vehicle.statuses[dateKey] = newStatus;
+            if (newClient !== "") {
+                vehicle.clients[dateKey] = newClient;
+            } else {
+                delete vehicle.clients[dateKey];
+            }
+        });
+
+        localStorage.setItem('kiana_annual_fleet', JSON.stringify(fleetData));
+
+        selectedDates.clear();
+        closeModal();
+        updateActionToolbar();
+        renderCalendar();
+    }
+
+    window.onload = function() {
+        renderCalendar();
+    };
+</script>
+
+</body>
+</html>
